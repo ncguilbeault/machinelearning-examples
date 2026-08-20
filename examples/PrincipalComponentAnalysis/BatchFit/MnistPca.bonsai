@@ -76,17 +76,10 @@
         <Workflow>
           <Nodes>
             <Expression xsi:type="p2:CreatePca">
-              <p2:NumComponents>2</p2:NumComponents>
-              <p2:ScalarType xsi:nil="true" />
-              <p2:ModelType>Pca</p2:ModelType>
-              <p2:InitialVariance>1</p2:InitialVariance>
-              <p2:Iterations>100</p2:Iterations>
-              <p2:Tolerance>1E-05</p2:Tolerance>
-              <p2:Rho>0.1</p2:Rho>
-              <p2:Kappa>0.9</p2:Kappa>
-              <p2:TimeOffset xsi:nil="true" />
-              <p2:ReorthogonalizePeriod xsi:nil="true" />
-              <p2:LearningRate>0.01</p2:LearningRate>
+              <p2:Model xsi:type="p2:Pca">
+                <p2:NumComponents>2</p2:NumComponents>
+                <p2:Type>Float32</p2:Type>
+              </p2:Model>
             </Expression>
             <Expression xsi:type="rx:BehaviorSubject">
               <Name>PCA</Name>
@@ -146,7 +139,9 @@
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="rx:WithLatestFrom" />
             </Expression>
-            <Expression xsi:type="p2:FitBuilder" />
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:Fit" />
+            </Expression>
             <Expression xsi:type="WorkflowOutput" />
           </Nodes>
           <Edges>
@@ -207,7 +202,9 @@
             <Expression xsi:type="Combinator">
               <Combinator xsi:type="rx:WithLatestFrom" />
             </Expression>
-            <Expression xsi:type="p2:TransformBuilder" />
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p2:Transform" />
+            </Expression>
             <Expression xsi:type="WorkflowOutput" />
           </Nodes>
           <Edges>
