@@ -22,7 +22,3 @@ The workflow can be broken down into the following sections.
 4. `TransformData` - After fitting the model, we essentially do the same thing for fitting but now we take the test images, flatten them into a single dimension and combine them into a batch to transform all at once. The output of transform contains each datapoint projected into the PCA component space.
 5. `CombineDataWithLabel` - Here, we simply combine each of the transformed datapoints with their corresponding label to be used for plotting.
 6. `Visualizer` - Displays the transformed data in the PCA component space, with the color of the data corresponding to the label provided for the original image.
-
-### Screenshot
-
-![](./MnistPcaProjection.png)
