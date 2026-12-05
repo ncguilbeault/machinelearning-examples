@@ -27,6 +27,8 @@
     items:
     - name: Estimating Parameters and Online Filtering
       href: ../examples/LinearDynamicalSystems/NeuralLatents/EstimatingParameters/README.md
+    - name: Inferring Latents from a Simulated Dynamical System
+      href: ../examples/LinearDynamicalSystems/NeuralLatents/SimulatedDynamics/README.md
 
 - name: Hidden Markov Models
   items:
