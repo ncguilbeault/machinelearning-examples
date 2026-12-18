@@ -63,6 +63,8 @@
           href: ../examples/NeuralNetworks/RecurrentNeuralNetworks/TrainedOnline/README.md
         - name: Training an RNN Online with Explicitly Modelled Noise
           href: ../examples/NeuralNetworks/RecurrentNeuralNetworks/ExplicitlyModelledNoise/README.md
+        - name: Decoding Hand Velocity from Neural Activity with a GRU
+          href: ../examples/NeuralNetworks/RecurrentNeuralNetworks/DecodingHandVelocity/README.md
 
 - name: Behavioral Models
   items:

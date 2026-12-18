@@ -1,0 +1,440 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WorkflowBuilder Version="2.9.0"
+                 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xmlns:dsp="clr-namespace:Bonsai.Dsp;assembly=Bonsai.Dsp"
+                 xmlns:p1="clr-namespace:Bonsai.ML.Torch;assembly=Bonsai.ML.Torch"
+                 xmlns:scr="clr-namespace:Bonsai.Scripting.Expressions;assembly=Bonsai.Scripting.Expressions"
+                 xmlns:rx="clr-namespace:Bonsai.Reactive;assembly=Bonsai.Core"
+                 xmlns:p2="clr-namespace:Bonsai.ML.Torch.NeuralNets;assembly=Bonsai.ML.Torch"
+                 xmlns:p3="clr-namespace:Bonsai.ML.Torch.NeuralNets.Loss;assembly=Bonsai.ML.Torch"
+                 xmlns:p4="clr-namespace:Bonsai.ML.Torch.NeuralNets.Recurrent;assembly=Bonsai.ML.Torch"
+                 xmlns:p5="clr-namespace:Bonsai.ML.Torch.NeuralNets.Linear;assembly=Bonsai.ML.Torch"
+                 xmlns:p6="clr-namespace:Bonsai.ML.Torch.NeuralNets.Optimizer;assembly=Bonsai.ML.Torch"
+                 xmlns:p7="clr-namespace:TorchSharp;assembly=TorchSharp"
+                 xmlns:p8="clr-namespace:Bonsai.ML.Torch.NeuralNets.LearningRateScheduler;assembly=Bonsai.ML.Torch"
+                 xmlns:p9="clr-namespace:Bonsai.ML.Torch.Random;assembly=Bonsai.ML.Torch"
+                 xmlns:zg="clr-namespace:Bonsai.Gui.ZedGraph;assembly=Bonsai.Gui.ZedGraph"
+                 xmlns:ui="clr-namespace:Bonsai.Design;assembly=Bonsai.Design"
+                 xmlns="https://bonsai-rx.org/2018/workflow">
+  <Workflow>
+    <Nodes>
+      <Expression xsi:type="GroupWorkflow">
+        <Name>LoadData</Name>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="dsp:MatrixReader">
+                <dsp:Path>../../../../datasets/sub-Jenkins_ses-small_desc-train_behavior+ecephys.bin</dsp:Path>
+                <dsp:Offset>0</dsp:Offset>
+                <dsp:SampleRate>0</dsp:SampleRate>
+                <dsp:ChannelCount>142</dsp:ChannelCount>
+                <dsp:BufferLength>0</dsp:BufferLength>
+                <dsp:Depth>F64</dsp:Depth>
+                <dsp:Layout>RowMajor</dsp:Layout>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:ToTensor">
+                <p1:Type xsi:nil="true" />
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:ConvertScalarType">
+                <p1:Type>Float32</p1:Type>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:View">
+                <p1:Dimensions>
+                  <p1:long>142</p1:long>
+                  <p1:long>-1</p1:long>
+                </p1:Dimensions>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="scr:ExpressionTransform">
+              <scr:Expression>it.unfold(1, 100, 1)</scr:Expression>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:Permute">
+                <p1:Dimensions>
+                  <p1:long>1</p1:long>
+                  <p1:long>2</p1:long>
+                  <p1:long>0</p1:long>
+                </p1:Dimensions>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="dsp:MatrixReader">
+                <dsp:Path>../../../../datasets/sub-Jenkins_ses-small_desc-train_behavior+ecephys_hand_vel.bin</dsp:Path>
+                <dsp:Offset>0</dsp:Offset>
+                <dsp:SampleRate>0</dsp:SampleRate>
+                <dsp:ChannelCount>2</dsp:ChannelCount>
+                <dsp:BufferLength>0</dsp:BufferLength>
+                <dsp:Depth>F64</dsp:Depth>
+                <dsp:Layout>RowMajor</dsp:Layout>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:ToTensor">
+                <p1:Type xsi:nil="true" />
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:ConvertScalarType">
+                <p1:Type>Float32</p1:Type>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:View">
+                <p1:Dimensions>
+                  <p1:long>2</p1:long>
+                  <p1:long>-1</p1:long>
+                </p1:Dimensions>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="scr:ExpressionTransform">
+              <scr:Expression>it.unfold(1, 100, 1)</scr:Expression>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="p1:Permute">
+                <p1:Dimensions>
+                  <p1:long>1</p1:long>
+                  <p1:long>2</p1:long>
+                  <p1:long>0</p1:long>
+                </p1:Dimensions>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="scr:ExpressionTransform">
+              <scr:Expression>new(Item1 as SpikeCounts, Item2 as HandVelocity)</scr:Expression>
+            </Expression>
+            <Expression xsi:type="rx:AsyncSubject">
+              <Name>TrainingWindows</Name>
+            </Expression>
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="1" Label="Source1" />
+            <Edge From="1" To="2" Label="Source1" />
+            <Edge From="2" To="3" Label="Source1" />
+            <Edge From="3" To="4" Label="Source1" />
+            <Edge From="4" To="5" Label="Source1" />
+            <Edge From="5" To="12" Label="Source1" />
+            <Edge From="6" To="7" Label="Source1" />
+            <Edge From="7" To="8" Label="Source1" />
+            <Edge From="8" To="9" Label="Source1" />
+            <Edge From="9" To="10" Label="Source1" />
+            <Edge From="10" To="11" Label="Source1" />
+            <Edge From="11" To="12" Label="Source2" />
+            <Edge From="12" To="13" Label="Source1" />
+            <Edge From="13" To="14" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="p2:LossBuilder">
+        <p2:LossModule xsi:type="p3:MeanSquaredError">
+          <p3:Reduction>Mean</p3:Reduction>
+        </p2:LossModule>
+      </Expression>
+      <Expression xsi:type="rx:BehaviorSubject">
+        <Name>Criterion</Name>
+      </Expression>
+      <Expression xsi:type="p2:CreateModule">
+        <Name>Decoder</Name>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="WorkflowInput">
+              <Name>Source1</Name>
+            </Expression>
+            <Expression xsi:type="WorkflowInput">
+              <Name>Source2</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="p2:RecurrentModuleBuilder">
+              <p2:RecurrentModule xsi:type="p4:GatedRecurrentUnit">
+                <p4:InputSize>142</p4:InputSize>
+                <p4:HiddenSize>64</p4:HiddenSize>
+                <p4:NumLayers>2</p4:NumLayers>
+                <p4:Bias>true</p4:Bias>
+                <p4:BatchFirst>true</p4:BatchFirst>
+                <p4:Dropout>0.2</p4:Dropout>
+                <p4:Bidirectional>false</p4:Bidirectional>
+                <p4:Type xsi:nil="true" />
+              </p2:RecurrentModule>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Item1</Selector>
+            </Expression>
+            <Expression xsi:type="p2:LinearModuleBuilder">
+              <p2:LinearModule xsi:type="p5:Linear">
+                <p5:InputSize>64</p5:InputSize>
+                <p5:OutputSize>2</p5:OutputSize>
+                <p5:HasBias>true</p5:HasBias>
+                <p5:Type xsi:nil="true" />
+              </p2:LinearModule>
+            </Expression>
+            <Expression xsi:type="MemberSelector">
+              <Selector>Item2</Selector>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Zip" />
+            </Expression>
+            <Expression xsi:type="WorkflowOutput" />
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="2" Label="Source1" />
+            <Edge From="1" To="2" Label="Source2" />
+            <Edge From="2" To="3" Label="Source1" />
+            <Edge From="3" To="4" Label="Source1" />
+            <Edge From="3" To="6" Label="Source1" />
+            <Edge From="4" To="5" Label="Source1" />
+            <Edge From="5" To="7" Label="Source1" />
+            <Edge From="6" To="7" Label="Source2" />
+            <Edge From="7" To="8" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="rx:BehaviorSubject">
+        <Name>Decoder</Name>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>Decoder</Name>
+      </Expression>
+      <Expression xsi:type="p2:OptimizerBuilder">
+        <p2:OptimizerModule xsi:type="p6:Adam">
+          <p6:LearningRate>0.001</p6:LearningRate>
+          <p6:BetaGradient>0.9</p6:BetaGradient>
+          <p6:BetaSquaredGradient>0.999</p6:BetaSquaredGradient>
+          <p6:Eps>1E-08</p6:Eps>
+          <p6:WeightDecay>0</p6:WeightDecay>
+          <p6:Amsgrad>false</p6:Amsgrad>
+          <p6:Maximize>false</p6:Maximize>
+        </p2:OptimizerModule>
+      </Expression>
+      <Expression xsi:type="p2:ZeroGradient" />
+      <Expression xsi:type="rx:BehaviorSubject">
+        <Name>Optimizer</Name>
+      </Expression>
+      <Expression xsi:type="p2:LearningRateSchedulerBuilder">
+        <p2:LearningRateScheduler xsi:type="p8:Linear">
+          <p8:StartFactor>1</p8:StartFactor>
+          <p8:EndFactor>0.1</p8:EndFactor>
+          <p8:TotalIters>2000</p8:TotalIters>
+          <p8:LastEpoch>-1</p8:LastEpoch>
+          <p8:Verbose>false</p8:Verbose>
+        </p2:LearningRateScheduler>
+      </Expression>
+      <Expression xsi:type="rx:BehaviorSubject">
+        <Name>Scheduler</Name>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:Timer">
+          <rx:DueTime>PT1S</rx:DueTime>
+          <rx:Period>PT0.001S</rx:Period>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>TrainingWindows</Name>
+      </Expression>
+      <Expression xsi:type="scr:ExpressionTransform">
+        <scr:Expression>Convert.ToInt32(SpikeCounts.size(0))</scr:Expression>
+      </Expression>
+      <Expression xsi:type="PropertyMapping">
+        <PropertyMappings>
+          <Property Name="MaxValue" />
+        </PropertyMappings>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p9:UniformIntegers">
+          <p9:Size>
+            <p9:long>16</p9:long>
+          </p9:Size>
+          <p9:MinValue>0</p9:MinValue>
+          <p9:MaxValue>11648</p9:MaxValue>
+          <p9:Type xsi:nil="true" />
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>TrainingWindows</Name>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:WithLatestFrom" />
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:Take">
+          <rx:Count>2000</rx:Count>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="scr:ExpressionTransform">
+        <scr:Expression>new(Item2.SpikeCounts.index_select(0, Item1) as SpikeCounts, Item2.HandVelocity.index_select(0, Item1) as HandVelocity)</scr:Expression>
+      </Expression>
+      <Expression xsi:type="rx:PublishSubject">
+        <Name>Batch</Name>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>Batch</Name>
+      </Expression>
+      <Expression xsi:type="MemberSelector">
+        <Selector>SpikeCounts</Selector>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>Batch</Name>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p1:Zeros">
+          <p1:Size>
+            <p1:long>2</p1:long>
+            <p1:long>16</p1:long>
+            <p1:long>64</p1:long>
+          </p1:Size>
+          <p1:Type>Float32</p1:Type>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:Zip" />
+      </Expression>
+      <Expression xsi:type="p2:ForwardBuilder">
+        <Name>Decoder</Name>
+      </Expression>
+      <Expression xsi:type="MemberSelector">
+        <Selector>Item1</Selector>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>Batch</Name>
+      </Expression>
+      <Expression xsi:type="MemberSelector">
+        <Selector>HandVelocity</Selector>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:Zip" />
+      </Expression>
+      <Expression xsi:type="p2:ForwardBuilder">
+        <Name>Criterion</Name>
+      </Expression>
+      <Expression xsi:type="rx:PublishSubject">
+        <Name>Loss</Name>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="p2:Backward" />
+      </Expression>
+      <Expression xsi:type="p2:OptimizationStep">
+        <Name>Optimizer</Name>
+      </Expression>
+      <Expression xsi:type="p2:ZeroGradient">
+        <Name>Optimizer</Name>
+      </Expression>
+      <Expression xsi:type="p2:SchedulerStep">
+        <Name>Scheduler</Name>
+      </Expression>
+      <Expression xsi:type="Combinator">
+        <Combinator xsi:type="rx:TakeLast">
+          <rx:Count>1</rx:Count>
+        </Combinator>
+      </Expression>
+      <Expression xsi:type="rx:SelectMany">
+        <Name>SaveState</Name>
+        <Workflow>
+          <Nodes>
+            <Expression xsi:type="SubscribeSubject">
+              <Name>Decoder</Name>
+            </Expression>
+            <Expression xsi:type="Combinator">
+              <Combinator xsi:type="rx:Take">
+                <rx:Count>1</rx:Count>
+              </Combinator>
+            </Expression>
+            <Expression xsi:type="p2:SaveModuleStateBuilder">
+              <p2:ModulePath>../../../../datasets/HandVelocityDecoder.bin</p2:ModulePath>
+            </Expression>
+            <Expression xsi:type="WorkflowOutput" />
+          </Nodes>
+          <Edges>
+            <Edge From="0" To="1" Label="Source1" />
+            <Edge From="1" To="2" Label="Source1" />
+            <Edge From="2" To="3" Label="Source1" />
+          </Edges>
+        </Workflow>
+      </Expression>
+      <Expression xsi:type="SubscribeSubject">
+        <Name>Loss</Name>
+      </Expression>
+      <Expression xsi:type="p1:ConvertToItem">
+        <p1:Type>Float32</p1:Type>
+      </Expression>
+      <Expression xsi:type="zg:RollingGraphBuilder">
+        <zg:SymbolType>None</zg:SymbolType>
+        <zg:LineWidth>1</zg:LineWidth>
+        <zg:CurveSettings>
+          <zg:CurveConfiguration>
+            <zg:Label>Loss</zg:Label>
+            <zg:Color>#00C0C0</zg:Color>
+          </zg:CurveConfiguration>
+        </zg:CurveSettings>
+        <zg:Capacity xsi:nil="true" />
+        <zg:Min xsi:nil="true" />
+        <zg:Max xsi:nil="true" />
+      </Expression>
+      <Expression xsi:type="VisualizerMapping" />
+      <Expression xsi:type="zg:RollingGraphPanelBuilder">
+        <zg:ReverseX>false</zg:ReverseX>
+        <zg:ReverseY>false</zg:ReverseY>
+        <zg:Span xsi:nil="true" />
+        <zg:Capacity xsi:nil="true" />
+        <zg:BaseAxis>X</zg:BaseAxis>
+        <zg:BarType>Cluster</zg:BarType>
+        <zg:Min xsi:nil="true" />
+        <zg:Max xsi:nil="true" />
+      </Expression>
+      <Expression xsi:type="ui:VisualizerWindow">
+        <ui:Text>Loss</ui:Text>
+        <ui:Visible>true</ui:Visible>
+        <ui:Location xsi:nil="true" />
+        <ui:Size xsi:nil="true" />
+        <ui:WindowState xsi:nil="true" />
+      </Expression>
+    </Nodes>
+    <Edges>
+      <Edge From="1" To="2" Label="Source1" />
+      <Edge From="3" To="4" Label="Source1" />
+      <Edge From="5" To="6" Label="Source1" />
+      <Edge From="6" To="7" Label="Source1" />
+      <Edge From="7" To="8" Label="Source1" />
+      <Edge From="8" To="9" Label="Source1" />
+      <Edge From="9" To="10" Label="Source1" />
+      <Edge From="11" To="15" Label="Source1" />
+      <Edge From="12" To="13" Label="Source1" />
+      <Edge From="13" To="14" Label="Source1" />
+      <Edge From="14" To="15" Label="Source2" />
+      <Edge From="15" To="17" Label="Source1" />
+      <Edge From="16" To="17" Label="Source2" />
+      <Edge From="17" To="18" Label="Source1" />
+      <Edge From="18" To="19" Label="Source1" />
+      <Edge From="19" To="20" Label="Source1" />
+      <Edge From="21" To="22" Label="Source1" />
+      <Edge From="22" To="25" Label="Source1" />
+      <Edge From="23" To="24" Label="Source1" />
+      <Edge From="24" To="25" Label="Source2" />
+      <Edge From="25" To="26" Label="Source1" />
+      <Edge From="26" To="27" Label="Source1" />
+      <Edge From="27" To="30" Label="Source1" />
+      <Edge From="28" To="29" Label="Source1" />
+      <Edge From="29" To="30" Label="Source2" />
+      <Edge From="30" To="31" Label="Source1" />
+      <Edge From="31" To="32" Label="Source1" />
+      <Edge From="32" To="33" Label="Source1" />
+      <Edge From="33" To="34" Label="Source1" />
+      <Edge From="34" To="35" Label="Source1" />
+      <Edge From="35" To="36" Label="Source1" />
+      <Edge From="36" To="37" Label="Source1" />
+      <Edge From="37" To="38" Label="Source1" />
+      <Edge From="39" To="40" Label="Source1" />
+      <Edge From="40" To="41" Label="Source1" />
+      <Edge From="41" To="42" Label="Source1" />
+      <Edge From="42" To="43" Label="Source1" />
+      <Edge From="43" To="44" Label="Source1" />
+    </Edges>
+  </Workflow>
+</WorkflowBuilder>
