@@ -52,6 +52,11 @@
         - name: Inferring Depth from Stereo Images using a Torch Hub Model
           href: ../examples/NeuralNetworks/DepthImageProcessing/TorchHubDepthInferenceFromStereo/README.md
 
+    - name: Autoregressive Models
+      items:
+        - name: Training an Autoregressive Model Online to Predict a Sine Wave
+          href: ../examples/NeuralNetworks/AutoregressiveModels/TrainedOnline/README.md
+
     - name: Recurrent Neural Networks
       items:
         - name: Training an RNN Online to Predict a Sine Wave
