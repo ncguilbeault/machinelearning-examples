@@ -1,6 +1,6 @@
 # Estimating Parameters and Online Filtering of Neural Latents
 
-In the following example, you will see how the `Bonsai.ML.Lds.Torch` package can be used to infer neural latents from binned spike counts with a Kalman filter. The example has two workflows. The first estimates the parameters of the model from a batch of data and saves them. The second loads the saved parameters and infers the latents online, one time bin at a time, from data that was not used for estimation.
+In the following example, you will see how the `Bonsai.ML.Lds.Torch` package can be used to infer neural latents from binned spike counts with a Kalman filter. The example has two workflows. The first estimates the parameters of the model from a batch of data and saves them. The second loads the saved parameters and infers the latents online, one time bin at a time, from data that was not used for estimation, and displays them alongside the hand velocity of the animal.
 
 ### Download the Dataset
 
@@ -13,7 +13,7 @@ cd examples/LinearDynamicalSystems/NeuralLatents/EstimatingParameters
 uv run download_data.py
 ```
 
-The script splits the recording in time. When it finishes, you should see 2 different datasets saved: the first 80% of the recording, which is used in this example to estimate the parameters, and the remaining 20%, which is held out for online filtering.
+The script splits the recording in time. When it finishes, you should see 2 different datasets saved: the first 80% of the recording, which is used in this example to estimate the parameters, and the remaining 20%, which is held out for online filtering. The hand velocity of the animal, averaged within the same time bins and given in metres per second, is saved alongside each dataset in a file ending in `_hand_vel.bin`.
 
 ### Estimating the Parameters
 
@@ -41,10 +41,12 @@ Once the parameters have been saved, they can be used to infer latents from new 
 ![Online Filtering of Neural Latents](OnlineFiltering.bonsai)
 :::
 
-The first group node, `LoadData`, loads the held-out dataset and produces a sequence of binned spike counts, one spike count vector for each time point. Each spike count vector gets converted into a `Tensor` object and then reshaped into a column vector of `time` x `neurons` (in this case, time is `1`). This data then feeds into a `PublishSubject` called `SpikeCounts` to be used in the downstream processing pipeline.
+The first group node, `LoadData`, loads the held-out dataset and produces a sequence of binned spike counts, one spike count vector for each time point. A new time point is read each time the `Update` subject emits a value. Each spike count vector gets converted into a `Tensor` object and then reshaped into a column vector of `time` x `neurons` (in this case, time is `1`). The hand velocity of the held-out dataset is read in the same way, and each spike count vector is paired with the hand velocity measured in the same time bin. The pairs feed into a `PublishSubject` called `SpikeCountsAndHandVelocity` to be used in the downstream processing pipeline.
 
 The `LoadModel` group node uses the `LoadKalmanFilterParameters` node to read the parameters that were saved by the `EstimateParameters` workflow. The `Path` property points to the `datasets/NeuralLatents` folder, which contains one file for each parameter. The parameters include the observation offset, which holds the mean spike count of each neuron, so the latents inferred by the model are centered on zero. The parameters are passed to the `CreateKalmanFilter` node, which creates the model and passes it to a `BehaviorSubject` called `KalmanFilterModel`.
 
-The last group node, `InferNeuralLatents`, contains the inference pipeline and starts when the `KalmanFilterModel` is emitted. The `Filter` step runs causal filtering over each new data point it observes from the `SpikeCounts` subject. This output is fed into the `Orthogonalize` node, which extracts the principal components of the measurement function and projects the state mean and covariance into the orthogonalized space.
+The `Visualizer` group node contains the `InferNeuralLatents` group node, which holds the inference pipeline and starts when the `KalmanFilterModel` is emitted. The `Filter` step runs causal filtering over the spike counts of each new pair it observes from the `SpikeCountsAndHandVelocity` subject. This output is fed into the `Orthogonalize` node, which extracts the principal components of the measurement function and projects the state mean and covariance into the orthogonalized space. The hand velocity is not used by the model. It is paired with the orthogonalized latents so that the two can be displayed together. The latents are displayed with the `StateVisualizer`, and the hand velocity is drawn as a line graph with its first component on the horizontal axis and its second component on the vertical axis.
 
-When you start the workflow, a window will pop up with the title `NeuralLatents` and the filtered latents will be displayed in the chart as each new spike count vector arrives.
+The `Controller` group node provides a button that starts and pauses the playback of the held-out dataset, and a slider that sets the number of time points read per second. The resulting timer is passed to the `Update` subject, which drives the `LoadData` group node.
+
+When you start the workflow, a window will pop up with the title `NeuralLatents`, along with a second window holding the button and the slider. After pressing the `start` button, the filtered latents will be displayed in the chart as each new spike count vector arrives, next to the hand velocity measured in the same time bin.
